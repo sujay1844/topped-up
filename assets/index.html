@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Family phone batteries</title>
+<meta name="claude:search" content="A household battery board showing every family phone as a drawn handset that fills to its charge level. It shows which phones are charging, when each will be full, and which are low, hot or silent, with a table of heat, memory, storage and data use. Bright yellow page with dark phones. Also known as a battery monitor or device dashboard. Shows sample phones.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#2b2408);--ink:light-dark(#1c1705,#fff3c9);--low:light-dark(#fffdf5,#171304);--rule:light-dark(#e4dcc0,#443a14);--body:light-dark(#1c1705,#0d0b02);--edge:light-dark(#1c1705,#6b5b1f);--ok:light-dark(#fff6d6,#ffd23f);--alert:light-dark(#b3260c,#ff8a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--low);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
+header+*{margin-top:28px}
+.top{background:var(--bg)}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;font-weight:700;margin:0 0 12px;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;margin:0 0 16px}
+p{margin:0;max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+label{display:flex;gap:10px;align-items:center}
+select,button{font:inherit;color:inherit;background:transparent;border:2px solid var(--ink);border-radius:12px;height:44px;padding:0 12px}
+select option{background:var(--low);color:var(--ink)}
+select:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+ul{list-style:none;padding:0;margin-block:28px 0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:28px 18px}
+.ph{position:relative;aspect-ratio:9/18;background:var(--body);border:2px solid var(--edge);border-radius:24px;padding:6px;box-shadow:0 10px 0 -4px rgb(0 0 0/.18)}
+.ph::after{content:"";position:absolute;top:14px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#0d0b02;box-shadow:0 0 0 2px #5a5030}
+.scr{position:relative;height:100%;border-radius:17px;overflow:hidden;background:#3a3112;color:#fff6d6}
+.scr>*{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.scr b{font-size:clamp(32px,3vw,38px);line-height:1;font-weight:700}.scr small{font-size:.5em;font-weight:500}
+.scr svg{width:22px;height:26px;fill:currentColor}
+.fill{background:var(--f);color:#1c1705;clip-path:inset(calc(100% - var(--p)) 0 0 0)}
+.ok{--f:var(--ok)}.chg{--f:#45d58c}.lo{--f:#ff6547}.gone{--f:repeating-linear-gradient(45deg,#a5976a 0 8px,#b8aa7c 8px 16px)}
+.who{margin-top:16px;line-height:1.3}.who strong{display:block;font-size:18px}.who span{font-size:15px}
+.bad{color:var(--alert);font-weight:500}.who .bad{color:var(--ink);font-weight:700}
+table{width:100%;border-collapse:collapse}th{text-align:start;font-weight:500;font-size:14px}
+th,td{padding:12px 16px 12px 0;border-bottom:1px solid var(--rule)}td:first-child{font-weight:700}
+.m{display:grid;gap:6px}.m i{width:min(100%,110px);height:8px;border-radius:4px;background:linear-gradient(var(--ink) 0 0) 0/var(--p) 100% no-repeat var(--rule)}
+x-n{white-space:nowrap}.note{margin-top:20px;font-size:14px}
+@media(max-width:1080px){ul{grid-template-columns:repeat(4,minmax(0,1fr))}.ph{aspect-ratio:9/15}}
+@media(max-width:760px){.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--rule)}.stack td{display:grid;grid-template-columns:8em minmax(0,1fr);border:0;padding:3px 0}.stack td::before{content:attr(data-l);font-weight:400}.stack td:first-child{display:block;font-size:18px}.stack td:first-child::before{content:none}}
+@media(max-width:560px){ul{grid-template-columns:minmax(0,1fr);gap:16px}.ph{aspect-ratio:auto;height:60px;border-radius:18px;padding:5px;box-shadow:none}.ph::after{top:50%;left:14px;margin:-4.5px 0 0}.scr{border-radius:12px}.scr>*{flex-direction:row;gap:8px}.scr svg{height:20px;width:17px}.scr b{font-size:26px}.fill{clip-path:inset(0 calc(100% - var(--p)) 0 0)}.who{margin-top:6px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}.who span{text-align:end}}
+</style></head><body>
+<main>
+<section class="band top">
+<header><h1 id="head"></h1><div class="bar"><p id="sub"></p><label for="sort">Sort by <select id="sort"><option value="need">Needs attention</option><option value="pct">Battery</option><option value="name">Name</option><option value="data">Mobile data</option></select></label><button id="mine" hidden>This phone</button></div></header>
+<ul id="phones"></ul>
+</section>
+<section class="band"><h2>Heat, space and data</h2>
+<table class="stack"><thead><tr id="cols"></tr></thead><tbody id="rows"></tbody></table>
+<p class="note" id="note">Sample phones, not real readings.</p></section>
+</main>
+<script>{
+const $=id=>document.getElementById(id),t0=Date.now(),MIN=6e4,LOW=20,SILENT=120,DAY=1440;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+// heat is Android's thermal status, 0 (none) to 6 (shutdown); full is minutes to a full charge, null while unknown
+const cfg=/*CONFIG*/null;
+const demo=[
+{name:'Mum',pct:83,temp:29,heat:0,ram:[4.9,8],disk:[91,128],mobile:1240,wifi:860,seen:4},
+{name:'Dad',pct:100,plugged:1,full:0,temp:33,heat:0,ram:[5.2,8],disk:[74,128],mobile:310,wifi:2100,seen:2},
+{name:'Grandma',pct:14,temp:30,heat:0,ram:[2.2,3],disk:[27,32],mobile:120,wifi:0,seen:6},
+{name:'Grandpa',pct:61,temp:28,heat:0,ram:[2.6,4],disk:[38,64],mobile:45,wifi:210,seen:312},
+{name:'Maya',pct:72,plugged:1,full:41,temp:35,heat:0,ram:[3.8,6],disk:[102,128],mobile:870,wifi:4300,seen:1},
+{name:'Leo',pct:38,plugged:1,full:94,temp:43,heat:2,ram:[5.1,6],disk:[119,128],mobile:1460,wifi:5200,seen:1},
+{name:'Kitchen',pct:24,plugged:1,full:null,temp:32,heat:0,ram:[1.9,4],disk:[21,64],mobile:null,wifi:null,seen:3},
+{name:'Me',pct:56,temp:31,heat:0,ram:[7.4,12],disk:[188,256],mobile:940,wifi:1700,seen:0},
+].map(p=>({...p,id:p.name,charging:p.plugged&&p.pct<100,seenAt:t0-p.seen*MIN,fullAt:p.full==null?null:t0+p.full*MIN}));
+
+const board=new Map(cfg?[]:demo.map(p=>[p.id,p]));let link=cfg?'Connecting…':'';
+
+const mins=ms=>Math.max(0,Math.round(ms/MIN));
+const span=m=>m>=2*DAY?`${Math.floor(m/DAY)} days`:m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`;
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const list=a=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} and ${a.at(-1)}`;
+const owned=a=>`${list(a.map(p=>p.name+'’s'))} phone${a.length>1?'s':''}`;
+const gb=mb=>mb==null?'Not allowed':mb<1000?`${mb} MB`:`${(mb/1000).toFixed(1)} GB`;
+const heat=p=>p.heat>2||p.temp>=45?'Overheating':p.heat>1?'Warm':p.heat==null?'Not available':'Normal';
+const silent=p=>mins(Date.now()-p.seenAt)>SILENT;
+const low=p=>!silent(p)&&!p.charging&&p.pct<=LOW;
+const hot=p=>!silent(p)&&(p.heat>1||p.temp>=45);
+const kind=p=>silent(p)?'gone':low(p)?'lo':p.plugged?'chg':'ok';
+const need=p=>low(p)?0:silent(p)?1:hot(p)?2:p.plugged?3:4;
+const status=p=>{
+  if(silent(p))return `<span class="bad">Silent for <x-n>${span(mins(Date.now()-p.seenAt))}</x-n></span>`;
+  if(low(p))return '<span class="bad">Needs charging</span>';
+  if(!p.plugged)return '<span>Not charging</span>';
+  if(p.pct===100)return '<span>Full, still plugged in</span>';
+  if(!p.charging)return '<span>Plugged in, not charging</span>';
+  if(p.fullAt==null)return '<span>Charging, working out time</span>';
+  return `<span><x-n>Full at ${clock(p.fullAt)},</x-n> <x-n>${span(mins(p.fullAt-Date.now()))} left</x-n></span>`;
+};
+const order={need:(a,b)=>need(a)-need(b)||a.pct-b.pct,pct:(a,b)=>a.pct-b.pct,name:(a,b)=>a.name.localeCompare(b.name),data:(a,b)=>b.mobile-a.mobile};
+const bolt='<svg viewBox="0 0 22 26" aria-hidden="true"><path d="M13 0 2 15h7L7 26 20 10h-8z"/></svg>';
+const meter=([u,t])=>`<div class="m"><i style="--p:${u/t*100}%"></i><x-n>${u} of ${t} GB</x-n></div>`;
+const cols=[['Phone',p=>esc(p.name)],['Battery temp',p=>`${p.temp}°C`],['Heat',p=>`<span${hot(p)?' class="bad"':''}>${heat(p)}</span>`],['Memory used',p=>meter(p.ram)],['Storage used',p=>meter(p.disk)],['Mobile data today',p=>gb(p.mobile)],['Wi-Fi today',p=>gb(p.wifi)],['Last report',p=>{const m=mins(Date.now()-p.seenAt);return `<span${silent(p)?' class="bad"':''}>${m?span(m)+' ago':'Just now'}</span>${m>DAY?` <button data-remove="${esc(p.id)}">Remove</button>`:''}`}]];
+
+const draw=()=>{
+  const phones=[...board.values()],s=[...phones].sort(order[$('sort').value]),lows=s.filter(low),gone=s.filter(silent),hots=s.filter(hot);
+  $('head').textContent=!s.length?link||'No phones yet':lows.length?`${owned(lows)} need${lows.length>1?'':'s'} charging`:gone.length?`${owned(gone)} ${gone.length>1?'have':'has'} gone silent`:'Every phone has enough charge';
+  $('sub').textContent=!s.length?link?'':'Open the app on a phone and give it a name.':[link,`${phones.filter(p=>p.plugged&&!silent(p)).length} of ${phones.length} phones are plugged in.`,lows.length&&gone.length&&`${owned(gone)} ${gone.length>1?'have':'has'} stopped reporting.`,hots.length&&`${owned(hots)} ${hots.length>1?'are':'is'} running hot.`].filter(Boolean).join(' ');
+  $('phones').innerHTML=s.map(p=>{const n=`${p.plugged&&!silent(p)?bolt:''}<b>${p.pct}<small>%</small></b>`;return `<li><div class="ph ${kind(p)}" style="--p:${p.pct}%"><div class="scr"><div>${n}</div><div class="fill" aria-hidden="true">${n}</div></div></div><div class="who"><strong>${esc(p.name)}</strong>${status(p)}</div></li>`}).join('');
+  $('cols').innerHTML=cols.map(c=>`<th scope="col">${c[0]}</th>`).join('');
+  $('rows').innerHTML=s.map(p=>`<tr>${cols.map(([l,f])=>`<td data-l="${l}">${f(p)}</td>`).join('')}</tr>`).join('');
+};
+try{const v=localStorage.getItem('sort');if(order[v])$('sort').value=v}catch{}
+$('sort').addEventListener('change',()=>{try{localStorage.setItem('sort',$('sort').value)}catch{}draw()});
+$('rows').addEventListener('click',e=>{const id=e.target.dataset.remove;if(!id)return;if(cfg)fetch(`${room}/${id}.json`,{method:'DELETE'});else{board.delete(id);draw()}});
+if(window.Phone){$('mine').hidden=false;$('mine').addEventListener('click',()=>Phone.open('setup'))}
+$('note').hidden=!!cfg;
+
+const room=cfg&&`${cfg.url}/r/${cfg.room}`;
+const listen=async()=>{
+  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),text=new TextEncoder();
+  const key=await crypto.subtle.importKey('raw',bytes(cfg.key),'AES-GCM',false,['decrypt']);
+  const set=async(id,sealed)=>{
+    if(sealed==null)return board.delete(id);
+    try{
+      const b=bytes(sealed),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:text.encode(id)},key,b.slice(12));
+      board.set(id,{...JSON.parse(new TextDecoder().decode(plain)),id});
+    }catch(e){console.warn('Skipped an unreadable status',id,e)}
+  };
+  const apply=async(type,{path,data})=>{
+    if(path==='/'){if(type==='put')board.clear();for(const id in data||{})await set(id,data[id])}
+    else await set(path.slice(1),data);
+    link='';draw();
+  };
+  let queue=Promise.resolve();
+  const live=new EventSource(`${room}.json`);
+  for(const type of ['put','patch'])live.addEventListener(type,e=>{queue=queue.then(()=>apply(type,JSON.parse(e.data)))});
+  live.addEventListener('cancel',()=>{link='The database refused access. Check its rules.';live.close();draw()});
+  live.addEventListener('open',()=>{if(link==='Offline, showing the last known status.'){link='';draw()}});
+  live.addEventListener('error',()=>{const closed=live.readyState===2;link=closed?'Can’t reach the database. Trying again shortly.':'Offline, showing the last known status.';draw();if(closed)setTimeout(listen,MIN/4)});
+};
+draw();setInterval(draw,MIN/2);if(cfg)listen();
+}</script></body></html>

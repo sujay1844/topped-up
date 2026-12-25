@@ -1,0 +1,9 @@
+<resources>
+    <color name="bg">#ffd23f</color>
+    <bool name="day">true</bool>
+    <style name="App" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
