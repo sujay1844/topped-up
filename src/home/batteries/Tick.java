@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 import java.util.concurrent.ExecutorService;
@@ -36,8 +37,11 @@ public class Tick extends BroadcastReceiver {
     private static void bookNext(Context c) {
         PendingIntent next = PendingIntent.getBroadcast(c, 0, new Intent(c, Tick.class), PendingIntent.FLAG_IMMUTABLE);
         long minutes = Status.charging(c) ? 5 : 15;
-        c.getSystemService(AlarmManager.class)
-                .setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + minutes * 60_000, next);
+        long at = SystemClock.elapsedRealtime() + minutes * 60_000;
+        AlarmManager alarms = c.getSystemService(AlarmManager.class);
+        // Exact alarms need the battery exemption on Android 12 and newer; others can run 11 minutes late
+        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, next);
+        else alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, next);
     }
 
     private static void report(Context c) {
