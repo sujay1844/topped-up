@@ -33,7 +33,8 @@ PY
 
 "$TOOLS/aapt2" compile --dir res -o out/res.zip
 "$TOOLS/aapt2" link -I "$JAR" --manifest out/AndroidManifest.xml -A out/assets --java out/gen -o out/raw.apk out/res.zip
-javac --release 11 -nowarn -Xlint:-options -cp "$JAR" -d out/classes $(find src out/gen -name '*.java')
+# -parameters: d8 crashes on the unnamed parameters Java 21 writes otherwise
+javac --release 11 -parameters -nowarn -Xlint:-options -cp "$JAR" -d out/classes $(find src out/gen -name '*.java')
 "$TOOLS/d8" --release --min-api 26 --lib "$JAR" --output out $(find out/classes -name '*.class')
 (cd out && zip -qj raw.apk classes.dex)
 "$TOOLS/zipalign" -f 4 out/raw.apk out/aligned.apk
