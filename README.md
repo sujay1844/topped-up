@@ -2,7 +2,7 @@
 
 A small Android app that shares each phone's battery, heat, memory, storage and data use through a Firebase Realtime Database, and one page that shows them all. Statuses are encrypted before they leave the phone, with a key made from a 12-character family code.
 
-<!-- Demo video: edit this file on github.com and drop topped-up-demo.mp4 on the line below -->
+https://github.com/user-attachments/assets/01977440-c995-4f45-9114-fd0299a4898b
 
 <table>
 <tr>
