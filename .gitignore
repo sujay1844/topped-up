@@ -1,4 +1,5 @@
 out/
-config.json
+config.family.json
+out-family-*.apk
 *.keystore
 .share-token

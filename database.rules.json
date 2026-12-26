@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "r": {
+      "$room": {
+        ".read": "$room.matches(/^[0-9a-f]{32}$/)",
+        "$phone": {
+          ".write": "$room.matches(/^[0-9a-f]{32}$/) && $phone.matches(/^(ping-)?[0-9a-z]{1,32}$/)",
+          ".validate": "newData.isString() && newData.val().length < 1000"
+        }
+      }
+    }
+  }
+}

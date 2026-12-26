@@ -15,6 +15,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -25,7 +26,7 @@ import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.json.JSONObject;
 
-/** The shared database baked in by build.sh, and the key made from the family code. Statuses are AES-GCM sealed and bound to their phone id. */
+/** The shared database, with a room and key made from the family code. Statuses are AES-GCM sealed and bound to their phone id. */
 final class Config {
     private static final String LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0 or 1
     private static final int CODE_LENGTH = 12;
@@ -35,44 +36,53 @@ final class Config {
     private final SecretKeySpec key;
 
     Config(Context c) throws Exception {
-        this(database(c), prefs(c).getString("key", ""));
+        this(c, prefs(c).getString("room", ""), prefs(c).getString("key", ""));
     }
 
-    private Config(JSONObject database, String key) throws Exception {
-        room = database.getString("url") + "/r/" + database.getString("room");
+    private Config(Context c, String room, String key) throws Exception {
+        this.room = url(c) + "/r/" + room;
         this.key = new SecretKeySpec(Base64.decode(key, Base64.DEFAULT), "AES");
     }
 
-    static JSONObject database(Context c) throws Exception {
+    static String url(Context c) throws Exception {
         try (InputStream in = c.getAssets().open("config.json")) {
-            return new JSONObject(read(in));
+            return new JSONObject(read(in)).getString("url");
         }
     }
 
-    /** Starts a family, unless others are already sharing. Returns "exists" in that case, otherwise "". */
-    static String start(Context c, boolean anyway) throws Exception {
+    static boolean paired(Context c) {
+        return prefs(c).contains("room");
+    }
+
+    static void start(Context c) throws Exception {
         SecureRandom random = new SecureRandom();
         StringBuilder code = new StringBuilder();
         while (code.length() < CODE_LENGTH) code.append(LETTERS.charAt(random.nextInt(LETTERS.length())));
-        String key = keyFrom(c, code.toString());
-        if (!anyway && new Config(database(c), key).fetchAll().length() > 0) return "exists";
-        prefs(c).edit().putString("code", code.toString()).putString("key", key).putBoolean("viewer", true).commit();
-        return "";
+        String[] secret = roomAndKey(code.toString());
+        remember(c, code.toString(), secret).putBoolean("viewer", true).commit();
     }
 
     /** Joins the family with this code if it unlocks at least one phone's status. Returns the problem, or "". */
     static String join(Context c, String typed) throws Exception {
         String code = typed.toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]", "");
         if (code.length() != CODE_LENGTH) return "The code has " + CODE_LENGTH + " letters and numbers. This one has " + code.length() + ".";
-        String key = keyFrom(c, code);
-        if (!new Config(database(c), key).opensAny()) return "That code doesn’t match your family. Check it, and make sure the first phone has finished its setup.";
-        prefs(c).edit().putString("code", code).putString("key", key).commit();
+        String[] secret = roomAndKey(code);
+        if (!new Config(c, secret[0], secret[1]).opensAny()) return "That code doesn’t match a family. Check it, and make sure the first phone has finished its setup.";
+        remember(c, code, secret).commit();
         return "";
     }
 
-    private static String keyFrom(Context c, String code) throws Exception {
-        PBEKeySpec spec = new PBEKeySpec(code.toCharArray(), database(c).getString("room").getBytes(StandardCharsets.UTF_8), 200_000, 256);
-        return Base64.encodeToString(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(), Base64.NO_WRAP);
+    private static SharedPreferences.Editor remember(Context c, String code, String[] secret) {
+        return prefs(c).edit().putString("code", code).putString("room", secret[0]).putString("key", secret[1]);
+    }
+
+    /** Both come from the code, so the database never sees anything that reveals it. */
+    private static String[] roomAndKey(String code) throws Exception {
+        PBEKeySpec spec = new PBEKeySpec(code.toCharArray(), "topped-up".getBytes(StandardCharsets.UTF_8), 200_000, 384);
+        byte[] secret = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+        StringBuilder room = new StringBuilder();
+        for (int i = 0; i < 16; i++) room.append(String.format("%02x", secret[i]));
+        return new String[] {room.toString(), Base64.encodeToString(Arrays.copyOfRange(secret, 16, 48), Base64.NO_WRAP)};
     }
 
     private boolean opensAny() throws Exception {

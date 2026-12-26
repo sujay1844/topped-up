@@ -60,16 +60,13 @@ $('brand').innerHTML=guides.map((g,i)=>`<option value="${i}">${g[0]}</option>`).
 $('brand').value=guides.findIndex(g=>g[1].test(first.brand||'other'));showSteps();
 $('brand').addEventListener('change',showSteps);
 $('settings').addEventListener('click',()=>Phone.allow('app'));
-let again=false;
 const busy=on=>{$('join').disabled=$('start').disabled=on;if(on)$('problem').hidden=true};
 $('pair').addEventListener('submit',e=>{e.preventDefault();busy(true);Phone.join($('code').value)});
-$('start').addEventListener('click',()=>{busy(true);Phone.start(again)});
+$('start').addEventListener('click',()=>{busy(true);Phone.start()});
 window.paired=problem=>{
   busy(false);
   if(!problem){$('viewer').checked=refresh().viewer;return}
-  again=problem==='exists';
-  if(again)$('start').textContent='Start a new family anyway';
-  $('problem').textContent=again?'A family has already been started. Ask for its code and enter it above. If you start a new one, every phone has to join again.':problem;
+  $('problem').textContent=problem;
   $('problem').hidden=false;
 };
 $('perms').addEventListener('click',e=>{const k=e.target.dataset.k;if(k)Phone.allow(k)});

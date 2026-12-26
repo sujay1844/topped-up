@@ -33,7 +33,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Phone");
         setContentView(web);
         SharedPreferences prefs = Config.prefs(this);
-        show(prefs.getBoolean("viewer", false) && prefs.contains("key") && prefs.contains("name") ? "index" : "setup");
+        show(prefs.getBoolean("viewer", false) && Config.paired(this) && prefs.contains("name") ? "index" : "setup");
     }
 
     @Override
@@ -58,7 +58,7 @@ public class MainActivity extends Activity {
         public String state() throws JSONException {
             SharedPreferences prefs = Config.prefs(MainActivity.this);
             return new JSONObject()
-                    .put("paired", prefs.contains("key"))
+                    .put("paired", Config.paired(MainActivity.this))
                     .put("name", prefs.getString("name", ""))
                     .put("viewer", prefs.getBoolean("viewer", false))
                     .put("brand", Build.MANUFACTURER)
@@ -74,12 +74,15 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String config() throws Exception {
             SharedPreferences prefs = Config.prefs(MainActivity.this);
-            return Config.database(MainActivity.this).put("key", prefs.getString("key", "")).put("code", prefs.getString("code", "")).toString();
+            return new JSONObject().put("url", Config.url(MainActivity.this)).put("room", prefs.getString("room", "")).put("key", prefs.getString("key", "")).put("code", prefs.getString("code", "")).toString();
         }
 
         @JavascriptInterface
-        public void start(boolean anyway) {
-            pair(() -> Config.start(MainActivity.this, anyway));
+        public void start() {
+            pair(() -> {
+                Config.start(MainActivity.this);
+                return "";
+            });
         }
 
         @JavascriptInterface

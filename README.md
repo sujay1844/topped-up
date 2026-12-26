@@ -25,11 +25,11 @@ There are a lot of Android phones in my house. My parents, the older people in t
 
 I wanted to see each phone's battery level, whether it was charging and when it would be full. Temperature, memory, storage and data use were good to have too.
 
-I looked at Home Assistant first, but I wanted something custom and much lighter, with no server to keep running at home. So each phone posts its own status to a free Firebase database, and the dashboard lives on my phone. Everyone else types in a code once and doesn't have to think about it again.
+I looked at Home Assistant first, but I wanted something custom and much lighter, with no server to keep running at home. So each phone posts its own encrypted status to a small shared database, and the dashboard lives on my phone. Everyone else types in a code once and doesn't have to think about it again.
 
 ## Set up your family
 
-You need the app file, `topped-up.apk`. See [Build](#build) to make one with your own database.
+Download `topped-up.apk` from [Releases](https://github.com/sujay1844/topped-up/releases/latest) on each phone and open it. Android will ask you to allow installs from your browser. There's nothing else to sign up for.
 
 ### Your phone, first
 
@@ -59,12 +59,13 @@ If Android blocks data usage as a "restricted setting" on any phone, open the ph
 
 ## Build
 
-1. Create a Firebase project, then a Realtime Database in **locked mode**. No card needed.
-2. Create `config.json` with `{"url": "https://<your-database-address>"}`.
-3. Run `./build.sh`. The first run adds a random room to `config.json` and creates `batteries.keystore`. Back up both: without the same keystore, updates won't install over the old app.
-4. Paste `out/database.rules.json` into the database's **Rules** tab and publish it.
+You need Java 21 and the Android SDK (`platforms;android-34` and `build-tools;34.0.0`). Then run `./build.sh`, which writes `out/topped-up.apk`. Your build is signed with its own key, so Android won't install it over the released app.
 
-The app contains the database address but not the family code. Someone with only the app can't read any status, but could delete or overwrite them, so don't post it publicly.
+To use your own Firebase Realtime Database, put its address in `config.json` and paste `database.rules.json` into its **Rules** tab.
+
+## Privacy
+
+Families share one database, but each has its own room. The room's address and the encryption key are both made from the family code on your phone, and the code itself is never sent. Whoever runs the database can see encrypted statuses and when they arrive, but not what they say. Anyone with your code can read and change your family's statuses, so share it only with family.
 
 ## Limits
 
@@ -73,3 +74,4 @@ The app contains the database address but not the family code. Someone with only
 - **Check now** asks a phone for a fresh status. No reply means it's off, offline, in deep sleep, or the app was stopped.
 - Alerts: under 15% charge and not charging, battery at 45°C or severe heat, under 15% memory free, or silent for 45 minutes.
 - Alerts are checked when the alerted phone makes its own report, so they can be 15 minutes late or more.
+- The shared database runs on a free plan that allows about 100 connected phones at once. It comes with no guarantees, so don't rely on it for emergencies.
