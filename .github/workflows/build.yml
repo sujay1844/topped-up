@@ -1,0 +1,62 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      installable: ${{ steps.config.outputs.installable }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install Android build tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+      # The app contains the database address, so the real one is only used while the repository is private
+      - name: Set up database and signing key
+        id: config
+        env:
+          CONFIG: ${{ github.event.repository.private && secrets.CONFIG_JSON || '' }}
+          KEYSTORE: ${{ github.event.repository.private && secrets.KEYSTORE_BASE64 || '' }}
+        run: |
+          if [ -n "$CONFIG" ] && [ -n "$KEYSTORE" ]; then
+            printf '%s' "$CONFIG" > config.json
+            printf '%s' "$KEYSTORE" | base64 -d > batteries.keystore
+            echo "installable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo '{"url": "https://example.firebaseio.com"}' > config.json
+            echo "::notice::Built with a placeholder database and a throwaway key, to check the build only."
+          fi
+      - run: ./build.sh
+      - name: Check the signature
+        run: '"$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose out/batteries.apk'
+      - run: mv out/batteries.apk out/topped-up.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.config.outputs.installable && 'topped-up' || 'topped-up-build-check' }}
+          path: out/topped-up.apk
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && needs.build.outputs.installable
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: gh run download ${{ github.run_id }} --name topped-up
+      - run: gh release create "$GITHUB_REF_NAME" topped-up.apk --verify-tag --generate-notes

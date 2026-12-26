@@ -2,7 +2,7 @@
 # Builds out/batteries.apk and out/database.rules.json from config.json: {"url": "https://<your-database>"}
 set -e
 cd "$(dirname "$0")"
-BREW=$(brew --prefix)
+BREW=$(brew --prefix 2>/dev/null || true) # only needed when JAVA_HOME and ANDROID_HOME are not set
 export JAVA_HOME=${JAVA_HOME:-$BREW/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}
 SDK=${ANDROID_HOME:-$BREW/share/android-commandlinetools}
 TOOLS=$SDK/build-tools/34.0.0 JAR=$SDK/platforms/android-34/android.jar
