@@ -75,3 +75,7 @@ Families share one database, but each has its own room. The room's address and t
 - Alerts: under 15% charge and not charging, battery at 45°C or severe heat, under 15% memory free, or silent for 45 minutes.
 - Alerts are checked when the alerted phone makes its own report, so they can be 15 minutes late or more.
 - The shared database runs on a free plan that allows about 100 connected phones at once. It comes with no guarantees, so don't rely on it for emergencies.
+
+## License
+
+[MIT](LICENSE)
