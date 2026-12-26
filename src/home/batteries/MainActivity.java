@@ -11,8 +11,10 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
+import java.util.concurrent.Callable;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -30,7 +32,8 @@ public class MainActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.addJavascriptInterface(new Bridge(), "Phone");
         setContentView(web);
-        show(Config.prefs(this).getBoolean("viewer", false) ? "index" : "setup");
+        SharedPreferences prefs = Config.prefs(this);
+        show(prefs.getBoolean("viewer", false) && prefs.contains("key") && prefs.contains("name") ? "index" : "setup");
     }
 
     @Override
@@ -55,6 +58,7 @@ public class MainActivity extends Activity {
         public String state() throws JSONException {
             SharedPreferences prefs = Config.prefs(MainActivity.this);
             return new JSONObject()
+                    .put("paired", prefs.contains("key"))
                     .put("name", prefs.getString("name", ""))
                     .put("viewer", prefs.getBoolean("viewer", false))
                     .put("sentAt", prefs.getLong("sentAt", 0))
@@ -63,6 +67,37 @@ public class MainActivity extends Activity {
                     .put("background", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()))
                     .put("usage", Status.canReadUsage(MainActivity.this))
                     .toString();
+        }
+
+        /** What the dashboard needs to read the family's statuses. */
+        @JavascriptInterface
+        public String config() throws Exception {
+            SharedPreferences prefs = Config.prefs(MainActivity.this);
+            return Config.database(MainActivity.this).put("key", prefs.getString("key", "")).put("code", prefs.getString("code", "")).toString();
+        }
+
+        @JavascriptInterface
+        public void start(boolean anyway) {
+            pair(() -> Config.start(MainActivity.this, anyway));
+        }
+
+        @JavascriptInterface
+        public void join(String code) {
+            pair(() -> Config.join(MainActivity.this, code));
+        }
+
+        private void pair(Callable<String> attempt) {
+            new Thread(() -> {
+                String problem;
+                try {
+                    problem = attempt.call();
+                } catch (Exception e) {
+                    Log.w("batteries", "Pairing failed", e);
+                    problem = "Couldn’t reach the database. Check the internet connection and try again.";
+                }
+                String call = "paired(" + JSONObject.quote(problem) + ")";
+                runOnUiThread(() -> web.evaluateJavascript(call, null));
+            }).start();
         }
 
         @JavascriptInterface

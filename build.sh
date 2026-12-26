@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds out/batteries.apk, out/dashboard.html and out/database.rules.json from config.json: {"url": "https://<your-database>"}
+# Builds out/batteries.apk and out/database.rules.json from config.json: {"url": "https://<your-database>"}
 set -e
 cd "$(dirname "$0")"
 BREW=$(brew --prefix)
@@ -10,20 +10,16 @@ PATH=$JAVA_HOME/bin:$PATH
 
 rm -rf out && mkdir -p out/assets out/gen out/classes
 python3 - <<'PY'
-import base64, hashlib, json, os, pathlib
+import json, os, pathlib, shutil
 file = pathlib.Path("config.json")
 config = json.loads(file.read_text())
 config["url"] = config["url"].rstrip("/")
-if "key" not in config:
-    config["key"] = base64.b64encode(os.urandom(32)).decode()
+if "room" not in config:
+    config["room"] = os.urandom(16).hex()
     file.write_text(json.dumps(config, indent=2) + "\n")
-room = config["room"] = hashlib.sha256(base64.b64decode(config["key"])).hexdigest()[:32]
-page = pathlib.Path("assets/index.html").read_text().replace("/*CONFIG*/null", json.dumps(config))
-for path in ("out/assets/index.html", "out/dashboard.html"):
-    pathlib.Path(path).write_text(page)
-pathlib.Path("out/assets/setup.html").write_text(pathlib.Path("assets/setup.html").read_text())
+shutil.copytree("assets", "out/assets", dirs_exist_ok=True)
 pathlib.Path("out/assets/config.json").write_text(json.dumps(config))
-rules = {"rules": {"r": {room: {".read": True, "$phone": {".write": True, ".validate": "newData.isString() && newData.val().length < 2000"}}}}}
+rules = {"rules": {"r": {config["room"]: {".read": True, "$phone": {".write": True, ".validate": "newData.isString() && newData.val().length < 2000"}}}}}
 pathlib.Path("out/database.rules.json").write_text(json.dumps(rules, indent=2) + "\n")
 manifest = pathlib.Path("AndroidManifest.xml").read_text()
 if config["url"].startswith("http://"):  # local testing only

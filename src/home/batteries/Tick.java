@@ -22,7 +22,7 @@ public class Tick extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent intent) {
-        if (Config.prefs(c).getString("name", "").isEmpty()) return;
+        if (Config.prefs(c).getString("name", "").isEmpty() || !Config.prefs(c).contains("key")) return;
         // Android drops notifications on a restart or update, so warn again about anything still wrong
         if (intent.getAction() != null) Config.prefs(c).edit().remove("alerts").apply();
         bookNext(c);
