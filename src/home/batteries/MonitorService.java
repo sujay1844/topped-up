@@ -10,9 +10,11 @@ import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.util.Log;
+import java.util.concurrent.locks.LockSupport;
 
-/** Stays alive so plugging in or unplugging is reported straight away. The alarms in Tick work without it. */
+/** Stays alive so plugging in, unplugging and "Check now" are answered straight away. The alarms in Tick work without it. */
 public class MonitorService extends Service {
     private final Handler handler = new Handler();
     private final BroadcastReceiver power = new BroadcastReceiver() {
@@ -22,6 +24,8 @@ public class MonitorService extends Service {
             handler.postDelayed(() -> Tick.now(c), 4000); // the charging state settles just after the plug event
         }
     };
+
+    private final Thread listener = new Thread(this::listen);
 
     static void start(Context c) {
         try {
@@ -37,6 +41,7 @@ public class MonitorService extends Service {
         events.addAction(Intent.ACTION_POWER_DISCONNECTED);
         events.addAction(Intent.ACTION_BATTERY_LOW);
         registerReceiver(power, events);
+        listener.start();
     }
 
     @Override
@@ -44,6 +49,7 @@ public class MonitorService extends Service {
         Notification notice = Alerts.running(this);
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         else startForeground(1, notice);
+        LockSupport.unpark(listener);
         return START_STICKY;
     }
 
@@ -51,6 +57,26 @@ public class MonitorService extends Service {
     public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         unregisterReceiver(power);
+        listener.interrupt();
+    }
+
+    private void listen() {
+        while (!listener.isInterrupted()) {
+            try {
+                new Config(this).listen(Config.phoneId(this), this::answer);
+            } catch (Exception e) {
+                Log.w("batteries", "Stopped listening for checks", e);
+            }
+            LockSupport.parkNanos(60_000_000_000L); // cut short by the next report, because this timer pauses in deep sleep
+        }
+    }
+
+    private void answer(String ping) {
+        if (listener.isInterrupted() || ping.equals(Config.prefs(this).getString("ping", ""))) return;
+        Config.prefs(this).edit().putString("ping", ping).apply();
+        // Keeps a sleeping phone awake long enough to reply
+        getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "batteries:check").acquire(20_000);
+        Tick.now(this);
     }
 
     @Override

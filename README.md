@@ -23,4 +23,6 @@ The app contains the database address but not the family code. Someone with only
 
 - Needs Android 8 or newer. Heat level needs Android 10. Android doesn't let apps read CPU usage.
 - Phones report every 15 minutes, every 5 while charging, and a few seconds after being plugged in or unplugged.
+- **Check now** asks a phone for a fresh status. No reply means it's off, offline, in deep sleep, or the app was stopped.
+- Alerts: under 15% charge and not charging, battery at 45°C or severe heat, under 15% memory free, or silent for 45 minutes.
 - Alerts are checked when the alerted phone makes its own report, so they can be 15 minutes late or more.

@@ -50,7 +50,7 @@ x-n{white-space:nowrap}.note{margin-top:20px;font-size:14px}
 <p class="note" id="note">Sample phones, not real readings.</p></section>
 </main>
 <script>{
-const $=id=>document.getElementById(id),t0=Date.now(),MIN=6e4,LOW=20,SILENT=120,DAY=1440;
+const $=id=>document.getElementById(id),t0=Date.now(),MIN=6e4,LOW=20,SILENT=45,DAY=1440;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 // heat is Android's thermal status, 0 (none) to 6 (shutdown); full is minutes to a full charge, null while unknown
 const cfg=window.Phone?JSON.parse(Phone.config()):null;
@@ -91,7 +91,13 @@ const status=p=>{
 const order={need:(a,b)=>need(a)-need(b)||a.pct-b.pct,pct:(a,b)=>a.pct-b.pct,name:(a,b)=>a.name.localeCompare(b.name),data:(a,b)=>b.mobile-a.mobile};
 const bolt='<svg viewBox="0 0 22 26" aria-hidden="true"><path d="M13 0 2 15h7L7 26 20 10h-8z"/></svg>';
 const meter=([u,t])=>`<div class="m"><i style="--p:${u/t*100}%"></i><x-n>${u} of ${t} GB</x-n></div>`;
-const cols=[['Phone',p=>esc(p.name)],['Battery temp',p=>`${p.temp}°C`],['Heat',p=>`<span${hot(p)?' class="bad"':''}>${heat(p)}</span>`],['Memory used',p=>meter(p.ram)],['Storage used',p=>meter(p.disk)],['Mobile data today',p=>gb(p.mobile)],['Wi-Fi today',p=>gb(p.wifi)],['Last report',p=>{const m=mins(Date.now()-p.seenAt);return `<span${silent(p)?' class="bad"':''}>${m?span(m)+' ago':'Just now'}</span>${m>DAY?` <button data-remove="${esc(p.id)}">Remove</button>`:''}`}]];
+const pings=new Map();
+const checking=p=>{
+  if(!cfg)return '';
+  const c=pings.get(p.id),waiting=c&&!c.result;
+  return ` <button data-ping="${esc(p.id)}"${waiting?' disabled':''}>${waiting?'Checking…':'Check now'}</button>${c&&c.result?`<div role="status">${c.result}</div>`:''}`;
+};
+const cols=[['Phone',p=>esc(p.name)],['Battery temp',p=>`${p.temp}°C`],['Heat',p=>`<span${hot(p)?' class="bad"':''}>${heat(p)}</span>`],['Memory used',p=>meter(p.ram)],['Storage used',p=>meter(p.disk)],['Mobile data today',p=>gb(p.mobile)],['Wi-Fi today',p=>gb(p.wifi)],['Last report',p=>{const m=mins(Date.now()-p.seenAt);return `<div><span${silent(p)?' class="bad"':''}>${m?span(m)+' ago':'Just now'}</span>${m>DAY?` <button data-remove="${esc(p.id)}">Remove</button>`:''}${checking(p)}</div>`}]];
 
 const draw=()=>{
   const phones=[...board.values()],s=[...phones].sort(order[$('sort').value]),lows=s.filter(low),gone=s.filter(silent),hots=s.filter(hot);
@@ -103,19 +109,35 @@ const draw=()=>{
 };
 try{const v=localStorage.getItem('sort');if(order[v])$('sort').value=v}catch{}
 $('sort').addEventListener('change',()=>{try{localStorage.setItem('sort',$('sort').value)}catch{}draw()});
-$('rows').addEventListener('click',e=>{const id=e.target.dataset.remove;if(!id)return;if(cfg)fetch(`${room}/${id}.json`,{method:'DELETE'});else{board.delete(id);draw()}});
+$('rows').addEventListener('click',e=>{const id=e.target.dataset.remove;if(!id)return;if(cfg)for(const key of [id,'ping-'+id])fetch(`${room}/${key}.json`,{method:'DELETE'});else{board.delete(id);draw()}});
+$('rows').addEventListener('click',e=>{const id=e.target.dataset.ping;if(id)ping(id)});
 if(cfg){$('mine').hidden=$('add').hidden=false;$('code').textContent=cfg.code.match(/.{4}/g).join('-');$('add').addEventListener('click',()=>{const open=$('invite').hidden;$('invite').hidden=!open;$('add').setAttribute('aria-expanded',open)});$('mine').addEventListener('click',()=>Phone.open('setup'))}
 $('note').hidden=!!cfg;
 
 const room=cfg&&`${cfg.url}/r/${cfg.room}`;
+const text=new TextEncoder(),bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const secret=cfg&&crypto.subtle.importKey('raw',bytes(cfg.key),'AES-GCM',false,['encrypt','decrypt']);
+const ping=async id=>{
+  const c={at:Date.now(),was:board.get(id).seenAt};pings.set(id,c);draw();
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const body=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:text.encode('ping-'+id)},await secret,text.encode(JSON.stringify({at:c.at}))));
+  const sent=await fetch(`${room}/ping-${id}.json`,{method:'PUT',body:JSON.stringify(btoa(String.fromCharCode(...iv,...body)))}).catch(()=>({ok:false}));
+  if(!sent.ok){c.result='Couldn’t send the check. Try again.';return draw()}
+  setTimeout(()=>{if(c.result)return;c.result='No reply yet. The phone may be off, offline or asleep, or the app was stopped.';c.late=true;draw()},MIN);
+};
+const replied=p=>{
+  const c=pings.get(p.id);
+  if(!c||c.result&&!c.late||p.seenAt===c.was)return;
+  c.late=false;c.result=`Replied in ${Math.max(1,Math.round((Date.now()-c.at)/1000))} s`;
+};
 const listen=async()=>{
-  const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),text=new TextEncoder();
-  const key=await crypto.subtle.importKey('raw',bytes(cfg.key),'AES-GCM',false,['decrypt']);
+  const key=await secret;
   const set=async(id,sealed)=>{
+    if(id.startsWith('ping-'))return;
     if(sealed==null)return board.delete(id);
     try{
       const b=bytes(sealed),plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:text.encode(id)},key,b.slice(12));
-      board.set(id,{...JSON.parse(new TextDecoder().decode(plain)),id});
+      board.set(id,{...JSON.parse(new TextDecoder().decode(plain)),id});replied(board.get(id));
     }catch(e){console.warn('Skipped an unreadable status',id,e)}
   };
   const apply=async(type,{path,data})=>{

@@ -4,9 +4,11 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.provider.Settings;
 import android.util.Base64;
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.ByteBuffer;
@@ -15,6 +17,7 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Iterator;
 import java.util.Locale;
+import java.util.function.Consumer;
 import javax.crypto.Cipher;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.GCMParameterSpec;
@@ -26,6 +29,7 @@ import org.json.JSONObject;
 final class Config {
     private static final String LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no I, O, 0 or 1
     private static final int CODE_LENGTH = 12;
+    static final String PING = "ping-";
 
     private final String room;
     private final SecretKeySpec key;
@@ -101,6 +105,27 @@ final class Config {
     JSONObject fetchAll() throws Exception {
         String body = request("GET", room + ".json", null);
         return body.equals("null") ? new JSONObject() : new JSONObject(body);
+    }
+
+    /** Holds a connection open and passes on each check request for this phone until the connection drops. */
+    void listen(String id, Consumer<String> onPing) throws Exception {
+        HttpURLConnection http = (HttpURLConnection) new URL(room + "/" + PING + id + ".json").openConnection();
+        http.setRequestProperty("Accept", "text/event-stream");
+        http.setConnectTimeout(8000);
+        http.setReadTimeout(90_000); // the database sends a keep-alive every 30 seconds
+        try {
+            if (http.getResponseCode() != 200) throw new IOException("Database answered " + http.getResponseCode());
+            BufferedReader lines = new BufferedReader(new InputStreamReader(http.getInputStream(), StandardCharsets.UTF_8));
+            for (String line; (line = lines.readLine()) != null; ) {
+                if (!line.startsWith("data: {")) continue;
+                Object sealed = new JSONObject(line.substring(6)).opt("data");
+                if (!(sealed instanceof String)) continue;
+                open(PING + id, (String) sealed); // throws unless a family phone sent it
+                onPing.accept((String) sealed);
+            }
+        } finally {
+            http.disconnect();
+        }
     }
 
     JSONObject open(String id, String sealed) throws Exception {
