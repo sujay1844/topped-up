@@ -12,6 +12,8 @@ input[type=text]{display:block;width:100%;height:56px;margin:8px 0 20px;padding:
 .check{display:flex;gap:12px;font-weight:400;margin-bottom:24px}.check input{flex:none;width:24px;height:24px;margin:1px 0 0;accent-color:var(--ink)}
 button{font:inherit;font-weight:600;min-height:56px;width:100%;padding:10px 18px;border-radius:14px;border:2px solid var(--ink);background:transparent;color:inherit}
 button.main{background:var(--ink);color:var(--bg)}button:disabled{opacity:.45}
+h2{font-size:24px;line-height:1.2;margin:0 0 8px}#guide{margin:0 0 32px}ol{margin:0 0 20px;padding-left:24px}ol li{display:list-item;border:0;padding:6px 0}
+select{display:block;width:100%;height:56px;margin:8px 0 16px;padding:0 12px;font:inherit;color:inherit;background:var(--paper);border:2px solid var(--ink);border-radius:14px}
 ul{list-style:none;margin:32px 0;padding:0}li{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid currentColor}
 li small{display:block;font-size:15px}li button{width:auto;flex:none;min-height:48px}
 </style></head><body><main>
@@ -23,21 +25,41 @@ li small{display:block;font-size:15px}li button{width:auto;flex:none;min-height:
 <label class="check" for="viewer"><input type="checkbox" id="viewer">Show everyone’s phones here and send me alerts</label>
 <button class="main">Save</button></form>
 <ul id="perms"></ul>
+<section id="guide" hidden><h2>Keep it running</h2><p>Many phones stop apps that nobody opens. These steps prevent that. Names can differ a little between models.</p>
+<label for="brand">Phone brand</label><select id="brand"></select>
+<ol id="steps"></ol><button id="settings">Open Topped Up’s settings</button></section>
 <button id="board" hidden>See everyone’s phones</button>
 </main><script>{
 const $=id=>document.getElementById(id);
 const perms=[['background','Run in the background','Needed for regular updates'],['usage','Read data usage','Find “Topped Up” in the list and turn it on'],['notifications','Show notifications','Needed for alerts on this phone']];
+// [brand, how Android names its maker, steps]
+const recents='Open Topped Up, then open recent apps. Touch and hold it, or open its menu, and tap the lock if there is one.';
+const guides=[
+['Samsung',/samsung/i,['Tap the button below, then Battery, and choose Unrestricted.','Go to Settings, Battery, Background usage limits. On older phones it’s under Battery and device care.','Open Never auto sleeping apps (or Never sleeping apps), tap +, and add Topped Up.']],
+['Xiaomi, Redmi or Poco',/xiaomi|redmi|poco/i,['Tap the button below and turn on Autostart. On newer phones it’s under App permissions, Background autostart.','Go back, tap Battery saver, and choose No restrictions.',recents]],
+['Oppo, Realme or OnePlus',/oppo|realme|oneplus/i,['Tap the button below, then Battery usage.','Turn on Allow background activity and Allow auto launch, if they’re there.',recents]],
+['Vivo or iQOO',/vivo|iqoo/i,['Tap the button below, then Battery, and allow unrestricted or high background use.','Search Settings for Autostart and turn on Topped Up.',recents]],
+['Huawei or Honor',/huawei|honor/i,['Go to Settings, Battery, App launch.','Find Topped Up and turn off Manage automatically.','Turn on all three: Auto-launch, Secondary launch and Run in background.']],
+['Tecno, Infinix or Itel',/tecno|infinix|itel/i,['Open the Phone Master app, then Toolbox, Auto-start management, and turn on Topped Up.','In Settings, open the battery section and turn off power saving management for Topped Up.',recents]],
+['Motorola',/motorola/i,['Tap the button below, then App battery usage.','Turn on background usage, then tap those words and choose Unrestricted.']],
+['Google, Nokia, Sony or another',/./,['Tap the button below, then Battery or App battery usage.','Choose Unrestricted. If it offers background usage instead, turn it on, then tap those words to find Unrestricted.','Keep power saving modes such as Battery Saver or Stamina off when you can.']]];
+const showSteps=()=>{$('steps').innerHTML=guides[$('brand').value][2].map(s=>`<li>${s}</li>`).join('')};
 const refresh=()=>{
   const s=JSON.parse(Phone.state());
   $('title').textContent=s.paired&&s.name?`${s.name}’s phone`:'Set up this phone';
   $('pair').hidden=s.paired;$('form').hidden=!s.paired;
   $('state').textContent=!s.paired?'Enter the code from a phone that’s already in the family. It’s under “Add a phone”.':!s.name?'It will share its battery, heat, storage and data use with your family’s dashboard.':s.error?`Couldn’t send the last update: ${s.error}`:s.sentAt?`Last update sent at ${new Date(s.sentAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}.`:'Sending the first update.';
   $('perms').innerHTML=s.paired&&s.name?perms.map(([k,t,d])=>`<li><div>${t}<small>${s[k]?'Allowed':d}</small></div><button data-k="${k}"${s[k]?' disabled':''}>${s[k]?'Done':'Allow'}</button></li>`).join(''):'';
+  $('guide').hidden=!(s.paired&&s.name);
   $('board').hidden=!(s.viewer&&s.paired&&s.name);
   return s;
 };
 const first=refresh();$('name').value=first.name;$('viewer').checked=first.viewer;
 $('form').addEventListener('submit',e=>{e.preventDefault();if(!$('name').value.trim())return;Phone.save($('name').value,$('viewer').checked);$('name').blur();refresh()});
+$('brand').innerHTML=guides.map((g,i)=>`<option value="${i}">${g[0]}</option>`).join('');
+$('brand').value=guides.findIndex(g=>g[1].test(first.brand||'other'));showSteps();
+$('brand').addEventListener('change',showSteps);
+$('settings').addEventListener('click',()=>Phone.allow('app'));
 let again=false;
 const busy=on=>{$('join').disabled=$('start').disabled=on;if(on)$('problem').hidden=true};
 $('pair').addEventListener('submit',e=>{e.preventDefault();busy(true);Phone.join($('code').value)});

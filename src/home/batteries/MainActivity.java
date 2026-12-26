@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
                     .put("paired", prefs.contains("key"))
                     .put("name", prefs.getString("name", ""))
                     .put("viewer", prefs.getBoolean("viewer", false))
+                    .put("brand", Build.MANUFACTURER)
                     .put("sentAt", prefs.getLong("sentAt", 0))
                     .put("error", prefs.getString("error", ""))
                     .put("notifications", getSystemService(NotificationManager.class).areNotificationsEnabled())
@@ -116,6 +117,7 @@ public class MainActivity extends Activity {
         public void allow(String what) {
             if (what.equals("background")) startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName())));
             if (what.equals("usage")) startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+            if (what.equals("app")) startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
             if (!what.equals("notifications")) return;
             if (Build.VERSION.SDK_INT >= 33 && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
             else startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));

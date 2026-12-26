@@ -17,7 +17,7 @@ The app contains the database address but not the family code. Someone with only
 2. On the first phone, tap **Start a family**. On the others, enter the code shown under **Add a phone** on the first phone's dashboard.
 3. Enter whose phone it is. Tick "Show everyone's phones" only on phones that should see the dashboard, get alerts and add more phones.
 4. Tap **Allow** for each item. If Android blocks data usage as a "restricted setting", open the phone's app info page for Topped Up, tap ⋮, then **Allow restricted settings**.
-5. On Xiaomi, Oppo, Vivo, Realme and Samsung phones, also set the app's battery use to unrestricted and turn on auto-start if the phone has it.
+5. Follow **Keep it running** on the same page. It shows the background settings to change for that phone's brand.
 
 ## Limits
 
