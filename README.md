@@ -1,4 +1,4 @@
-# Family batteries
+# Topped Up
 
 A small Android app that shares each phone's battery, heat, memory, storage and data use through a Firebase Realtime Database, and one page that shows them all. Statuses are encrypted with a family key before they leave the phone.
 
@@ -15,7 +15,7 @@ The app and `out/dashboard.html` both contain the family key, so share them only
 
 1. Send `out/batteries.apk` to the phone, open it and allow the install.
 2. Enter whose phone it is. Tick "Show everyone's phones" only on phones that should see the dashboard and get alerts.
-3. Tap **Allow** for each item. If Android blocks data usage as a "restricted setting", open the phone's app info page for Family batteries, tap ⋮, then **Allow restricted settings**.
+3. Tap **Allow** for each item. If Android blocks data usage as a "restricted setting", open the phone's app info page for Topped Up, tap ⋮, then **Allow restricted settings**.
 4. On Xiaomi, Oppo, Vivo, Realme and Samsung phones, also set the app's battery use to unrestricted and turn on auto-start if the phone has it.
 
 ## Limits

@@ -23,7 +23,7 @@ li small{display:block;font-size:15px}li button{width:auto;flex:none;min-height:
 <button id="board" hidden>See everyone’s phones</button>
 </main><script>{
 const $=id=>document.getElementById(id);
-const perms=[['background','Run in the background','Needed for regular updates'],['usage','Read data usage','Find “Family batteries” in the list and turn it on'],['notifications','Show notifications','Needed for alerts on this phone']];
+const perms=[['background','Run in the background','Needed for regular updates'],['usage','Read data usage','Find “Topped Up” in the list and turn it on'],['notifications','Show notifications','Needed for alerts on this phone']];
 const refresh=()=>{
   const s=JSON.parse(Phone.state());
   $('title').textContent=s.name?`${s.name}’s phone`:'Set up this phone';
