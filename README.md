@@ -19,6 +19,14 @@ https://github.com/user-attachments/assets/01977440-c995-4f45-9114-fd0299a4898b
 </tr>
 </table>
 
+## Why I made this
+
+There are a lot of Android phones in my house. My parents, the older people in the family and the kids all use them, and I wanted to be sure every phone was charged without going round and checking each one.
+
+I wanted to see each phone's battery level, whether it was charging and when it would be full. Temperature, memory, storage and data use were good to have too.
+
+I looked at Home Assistant first, but I wanted something custom and much lighter, with no server to keep running at home. So each phone posts its own status to a free Firebase database, and the dashboard lives on my phone. Everyone else types in a code once and doesn't have to think about it again.
+
 ## Build
 
 1. Create a Firebase project, then a Realtime Database in **locked mode**. No card needed.
