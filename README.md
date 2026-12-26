@@ -27,6 +27,36 @@ I wanted to see each phone's battery level, whether it was charging and when it 
 
 I looked at Home Assistant first, but I wanted something custom and much lighter, with no server to keep running at home. So each phone posts its own status to a free Firebase database, and the dashboard lives on my phone. Everyone else types in a code once and doesn't have to think about it again.
 
+## Set up your family
+
+You need the app file, `topped-up.apk`. See [Build](#build) to make one with your own database.
+
+### Your phone, first
+
+1. Install the app, open it and tap **Start a family**.
+2. Enter your name. Leave **Show everyone's phones here and send me alerts** ticked and tap **Save**.
+3. Tap **Allow** for each of the three items, then follow **Keep it running** for your brand of phone.
+4. Tap **See everyone's phones**. From now on, the app opens on this dashboard.
+5. Tap **Add a phone** to see your family code. You'll need it for every other phone.
+
+### Your kid's phone
+
+1. Install the app on their phone. If the phone uses Family Link, you may need to allow installs from unknown sources in the parent app first.
+2. Type in the family code from your phone and tap **Join**.
+3. Enter their name. Leave the box unticked, so they don't see everyone else's phones, and tap **Save**.
+4. Tap **Allow** for each item and follow **Keep it running**. Kids' phones are often locked or in a bag, so don't skip this.
+5. Back on your phone, tap **Check now** next to their name. You should see a reply within a few seconds.
+
+### Your parents' and grandparents' phones
+
+The steps are the same as for your kid's phone, and it's easiest to do them yourself. Nobody has to open the app again afterwards. You'll get a notification when their phone needs charging.
+
+### Your partner's phone
+
+Join with the code, but tick **Show everyone's phones here and send me alerts**. They'll get the dashboard and the alerts too, and can show the family code if you lose your phone.
+
+If Android blocks data usage as a "restricted setting" on any phone, open the phone's app info page for Topped Up, tap ⋮, then **Allow restricted settings**.
+
 ## Build
 
 1. Create a Firebase project, then a Realtime Database in **locked mode**. No card needed.
@@ -35,25 +65,6 @@ I looked at Home Assistant first, but I wanted something custom and much lighter
 4. Paste `out/database.rules.json` into the database's **Rules** tab and publish it.
 
 The app contains the database address but not the family code. Someone with only the app can't read any status, but could delete or overwrite them, so don't post it publicly.
-
-### On GitHub
-
-Every push is built. Without secrets the build is only a check: it uses a placeholder database and a throwaway key. To get an app you can install, keep the repository private and add two secrets:
-
-```bash
-gh secret set CONFIG_JSON < config.json
-base64 -i batteries.keystore | gh secret set KEYSTORE_BASE64
-```
-
-Pushing a tag such as `v1.4` then also publishes the app as a release. Raise `versionCode` and `versionName` in `AndroidManifest.xml` first. Delete those releases and builds before making the repository public, because the app contains the database address.
-
-## Set up a phone
-
-1. Send `out/batteries.apk` to the phone, open it and allow the install.
-2. On the first phone, tap **Start a family**. On the others, enter the code shown under **Add a phone** on the first phone's dashboard.
-3. Enter whose phone it is. Tick "Show everyone's phones" only on phones that should see the dashboard, get alerts and add more phones.
-4. Tap **Allow** for each item. If Android blocks data usage as a "restricted setting", open the phone's app info page for Topped Up, tap ⋮, then **Allow restricted settings**.
-5. Follow **Keep it running** on the same page. It shows the background settings to change for that phone's brand.
 
 ## Limits
 
